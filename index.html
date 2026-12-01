@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tupahue · Juego urbano colectivo</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <!-- Conexión entre celulares (salas en tiempo real) -->
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -17,7 +17,6 @@
   html{color-scheme:light;font-size:18.5px;overflow-x:hidden}
   body{font-family:'Nunito',sans-serif;background:#f3e8dd;background-image:radial-gradient(#E5C1A1 1.5px,transparent 1.5px);background-size:24px 24px;overflow-x:hidden}
   h1,h2,h3,.font-brand{font-family:'Fredoka',sans-serif}
-  h1,.font-titulo{font-family:'Lilita One','Fredoka',sans-serif;font-weight:400;letter-spacing:.5px}
   .sombra-titulo{text-shadow:0 3px 0 rgba(91,27,58,.25)}
   input,textarea{color:#E5C1A1;-webkit-text-fill-color:#E5C1A1}
   input::placeholder{color:rgba(229,193,161,.45);-webkit-text-fill-color:rgba(229,193,161,.45)}
@@ -783,7 +782,7 @@ function pMision(){ const m=S.mision, cp=cpAct(), M=MISIONES[m.tipo], R=m.rondas
   if (R) h+=`<div class="mt-4"><p class="text-sm font-bold text-whitesand/85 mb-2">${m.rondas.length>1?'Ronda '+(m.ronda+1)+' de '+m.rondas.length+' · ':''}Equipo</p><div id="t-check">${checklist()}</div></div>`;
   return `<div class="entra min-h-[100dvh] bg-elderberry px-5 pt-4 pb-12 flex flex-col"><div class="my-auto w-full">
     <div class="flex justify-between items-center"><span class="px-4 py-1 rounded-full bg-grass text-whitesand text-sm font-bold font-brand">Centinela ${S.cp+1} · ${cp.lugar}</span><span class="px-4 py-1 rounded-full bg-poppy text-whitesand text-sm font-bold font-brand">Misión colectiva</span></div>
-    <h1 class="text-4xl text-whitesand mt-2 sombra-titulo">${M.titulo}</h1>${h}</div></div>`; }
+    <h1 class="text-4xl font-bold text-whitesand mt-2 sombra-titulo">${M.titulo}</h1>${h}</div></div>`; }
 
 function pCierre(){ return tengo('profeta')
   ? `<div class="entra min-h-[100dvh] bg-elderberry px-5 flex flex-col justify-center">${vozAlta(ruta().cierre)}<div class="mt-5">${btn('Terminar la ruta ✓',"accion({k:'terminar'})")}</div></div>`
