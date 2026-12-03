@@ -790,7 +790,7 @@ function pCierre(){ return tengo('profeta')
 
 // --- Insignias ---
 const nivelIns = r => { const f=((S.stats.rol||{})[r]||{}).fallos||0; return f===0?'Oro':f<=2?'Plata':'Bronce'; };
-const chipIns = (r,niv,cls='') => `<div class="flex items-center gap-3 rounded-2xl bg-elderberry/70 p-3 ${cls}"><div class="w-14 h-14 rounded-full bg-whitesand flex items-center justify-center p-1.5 shrink-0 border-4 ${niv==='Oro'?'border-[#E8C547]':niv==='Plata'?'border-[#C9C9C9]':'border-[#B87333]'}">${IMG_OK['insignia-'+r]?png('insignia-'+r,'w-full h-full object-contain rounded-full'):icoRol(r)}</div><div class="text-left"><p class="font-brand text-xl font-bold leading-tight">${INSIGNIAS[r].nombre}</p><p class="text-sm">${ROLES[r].nombre} · nivel ${niv}</p></div></div>`;
+const chipIns = (r,niv,cls='') => `<div class="flex items-center gap-3 rounded-2xl bg-elderberry/70 p-3 ${cls}"><div class="w-14 h-14 rounded-full bg-whitesand flex items-center justify-center p-1.5 shrink-0 border-4 ${niv==='Oro'?'border-[#E8C547]':niv==='Plata'?'border-[#C9C9C9]':'border-[#B87333]'}">${IMG_OK['insignia-'+r]?png('insignia-'+r,'w-full h-full object-contain rounded-full'):AVATAR(r)}</div><div class="text-left"><p class="font-brand text-xl font-bold leading-tight">${INSIGNIAS[r].nombre}</p><p class="text-sm">${ROLES[r].nombre} · nivel ${niv}</p></div></div>`;
 function guardarInsignias(){ if(!S||S.fase!=='final') return; const clv='ins_'+S.codigo+'_'+S.stats.fin; if(store.get(clv)) return; store.set(clv,1);
   const lista=store.get('insignias')||[]; misRoles().forEach(r=>lista.push({ rol:r, nivel:nivelIns(r), ruta:ruta().nombre, fecha:Date.now() })); store.set('insignias',lista); }
 
@@ -814,7 +814,7 @@ function pNfcSin(){ return `<div class="entra min-h-[100dvh] bg-grass px-6 flex 
   <p class="mt-3 text-lg">Este NFC se abrió en un navegador donde no está tu partida. <b>Vuelve a la pestaña o app donde estás jugando</b> y presiona <b>"El sticker no respondió · ya lo toqué"</b>.</p>
   <div class="mt-6">${btn('Soy nuevo · quiero jugar',"vista='bienvenida';render()",'bg-elderberry')}</div></div>`; }
 function misInsignias(){ const l=store.get('insignias')||[]; if(!l.length) return ''; const c={}; l.forEach(x=>c[x.rol]=(c[x.rol]||0)+1);
-  return `<div class="mt-5 px-5"><h2 class="font-bold uppercase tracking-wider text-whitesand mb-2">Mis insignias (${l.length})</h2><div class="flex flex-wrap gap-2">${Object.entries(c).map(([r,n])=>`<span class="px-3 py-2 rounded-2xl bg-ashwagandha text-whitesand font-bold inline-flex items-center gap-2">${avatar(r,'w-8 h-8')}${INSIGNIAS[r].nombre} ×${n}</span>`).join('')}</div></div>`; }
+  return `<div class="mt-5 px-5"><h2 class="font-bold uppercase tracking-wider text-whitesand mb-2">Mis insignias (${l.length})</h2><div class="flex flex-wrap gap-2">${Object.entries(c).map(([r,n])=>`<span class="px-3 py-2 rounded-2xl bg-ashwagandha text-whitesand font-bold inline-flex items-center gap-2"><span class="w-8 h-8 shrink-0">${AVATAR[r]}</span>${INSIGNIAS[r].nombre} ×${n}</span>`).join('')}</div></div>`; }
 /* Pieza audiovisual: presentación con los dibujos, fotos y audios del recorrido */
 function verPieza(){ const imgs=MEDIA.filter(x=>x.tipo==='img'), auds=MEDIA.filter(x=>x.tipo==='audio');
   const ov=document.createElement('div'); ov.className='fixed inset-0 z-50 bg-elderberry flex flex-col items-center justify-center text-whitesand p-6 text-center'; document.body.appendChild(ov);
