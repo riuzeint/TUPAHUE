@@ -471,11 +471,13 @@ const MONTAJES = {
     alt.onclick=()=>{ activo=true; hecho(); };
   },
   // Equilibrista (continuo): burbuja de nivel; avisa al anfitrión cuando cambia
-  nivel(el){ let enviado=null, viaSensor=false;
+    nivel(el){ let enviado=null, viaSensor=false, forzado=false;
     const set = v=>{ const b=$('burbuja'); if(b) b.classList.toggle('bg-poppy',!v), b.classList.toggle('bg-whitesand',v); const t=$('nivel-txt'); if(t) t.textContent=v?'Plano ✓':'Inclinado ✗'; if(enviado!==v){ enviado=v; accion({k:'nivel',ok:v}); } };
     escucharOrientacion(e=>{ if(e.beta==null) return; viaSensor=true; const x=Math.max(-40,Math.min(40,e.gamma||0)), y=Math.max(-40,Math.min(40,(e.beta||0)));
-      const b=$('burbuja'); if(b) b.style.transform=`translate(${x*1.5}px,${y*1.5}px)`; set(Math.abs(x)<18 && Math.abs(y)<18); });
-    const hb=$('nivel-hold'); if(hb){ let enc=false; hb.addEventListener('click',()=>{ if(viaSensor) return; enc=!enc; set(enc); hb.textContent=enc?'✓ Plano activado (toca para desactivar)':'Sin giroscopio: toca para activar'; }); }
+      const b=$('burbuja'); if(b) b.style.transform=`translate(${x*1.5}px,${y*1.5}px)`; if(!forzado) set(Math.abs(x)<18 && Math.abs(y)<18); });
+    const hb=$('nivel-hold'); if(hb){ hb.addEventListener('click',()=>{ forzado=!forzado; set(forzado);
+      hb.textContent=forzado?'✓ PLANO ACTIVADO (toca para desactivar)':'Sin giroscopio: toca para activar';
+      hb.classList.toggle('bg-poppy',forzado); hb.classList.toggle('bg-whitesand/15',!forzado); }); }
     set(false);
   },
   // Agitador (continuo): sacudidas y toques mantienen vivo el reloj
