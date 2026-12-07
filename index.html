@@ -232,9 +232,12 @@ function nuevaSala(cod){ return { codigo:cod, fase:'lobby', ruta:null, cp:0, jug
 function agregar(id,nom){ if(S.fase!=='lobby' || S.jugadores.length>=6 || S.jugadores.some(j=>j.id===id)) return; S.jugadores.push({id,nombre:nom}); cambio(); }
 function aviso(t){ S.aviso=t; S.avisoN=Date.now(); }
 
+let rolElegido=null;
 function asignarRoles(){
   const otros = mezclar(S.jugadores.slice(1).map(j=>j.id)), lista=[S.jugadores[0].id, ...otros];  // anfitrión = Profeta
   S.roles={}; ORDEN_ROLES.forEach((r,i)=>S.roles[r]=lista[i%lista.length]);
+  if (simulado && rolElegido){ const yo=S.jugadores[0].id, bots=S.jugadores.slice(1).map(j=>j.id); let k=0;
+    ORDEN_ROLES.forEach(r=>{ if(S.roles[r]===yo) S.roles[r]=bots[k++%bots.length]; }); S.roles[rolElegido]=yo; }
 }
 function elegirNFC(){ // al azar; si hay 2+ personas, nunca el Profeta (en iPhone el NFC abre otra pestaña)
   S.pase=null;
@@ -401,6 +404,7 @@ function tras(clave, ms, fn){ const k=clave+'|'+S.cp+'|'+S.fase; if(!B[k]) B[k]=
 const esBot = id => id && id.startsWith('bot');
 setInterval(()=>{
   if (!simulado || !S) return; const m=S.mision, cp=S.fase!=='lobby'&&S.ruta?cpAct():null;
+    if (esBot(quien('profeta'))){ if(S.fase==='roles') tras('rl',1500,()=>procesar(quien('profeta'),{k:'rolesListos'})); if(S.fase==='revelar') tras('rv',1500,()=>procesar(quien('profeta'),{k:'iniciar'})); if(S.fase==='cierre') tras('ci',1500,()=>procesar(quien('profeta'),{k:'terminar'})); }
   if (S.fase==='camino' && S.pase){ const b=votantes().find(v=>esBot(v) && !S.pase.ok.includes(v)); if(b) return procesar(b,{k:'votarPase',ok:true}); }
   if (S.fase==='camino' && esBot(S.nfcTurno)) tras('nfc', 3000, ()=>procesar(S.nfcTurno,{k:'nfc',n:cp.nfc}));
   if (S.fase!=='mision' || !m) return;
@@ -470,9 +474,8 @@ const MONTAJES = {
   nivel(el){ let enviado=null, viaSensor=false;
     const set = v=>{ const b=$('burbuja'); if(b) b.classList.toggle('bg-poppy',!v), b.classList.toggle('bg-whitesand',v); const t=$('nivel-txt'); if(t) t.textContent=v?'Plano ✓':'Inclinado ✗'; if(enviado!==v){ enviado=v; accion({k:'nivel',ok:v}); } };
     escucharOrientacion(e=>{ if(e.beta==null) return; viaSensor=true; const x=Math.max(-40,Math.min(40,e.gamma||0)), y=Math.max(-40,Math.min(40,(e.beta||0)));
-      const b=$('burbuja'); if(b) b.style.transform=`translate(${x*1.5}px,${y*1.5}px)`; set(Math.abs(x)<8 && Math.abs(y)<8); });
-    const hb=$('nivel-hold'); if(hb){ const on=e=>{e.preventDefault(); if(!viaSensor) set(true)}, off=()=>{ if(!viaSensor) set(false) };
-      hb.addEventListener('pointerdown',on); hb.addEventListener('pointerup',off); hb.addEventListener('pointerleave',off); }
+      const b=$('burbuja'); if(b) b.style.transform=`translate(${x*1.5}px,${y*1.5}px)`; set(Math.abs(x)<18 && Math.abs(y)<18); });
+    const hb=$('nivel-hold'); if(hb){ let enc=false; hb.addEventListener('click',()=>{ if(viaSensor) return; enc=!enc; set(enc); hb.textContent=enc?'✓ Plano activado (toca para desactivar)':'Sin giroscopio: toca para activar'; }); }
     set(false);
   },
   // Agitador (continuo): sacudidas y toques mantienen vivo el reloj
@@ -657,7 +660,8 @@ function pLobby(){ const host=S.jugadores[0].id===miId;
   <div class="mt-3 bg-white rounded-[24px] py-4 text-center shadow-sm"><p class="text-xs font-bold">Código para tus compañeros</p><p class="font-brand text-[38px] font-bold tracking-[.25em] text-elderberry">${S.codigo}</p><p id="estado-red" class="text-xs font-bold text-wine">${estadoRed}</p></div>
   <div class="mt-3 bg-white rounded-[24px] p-4 shadow-sm"><h2 class="text-sm font-extrabold text-elderberry mb-2">Jugadores (${S.jugadores.length}/6)</h2>
     <div class="flex flex-wrap gap-2">${S.jugadores.map(j=>`<span class="px-3 py-1 rounded-full text-xs font-extrabold ${j.id===miId?'bg-elderberry text-whitesand':'bg-wine/15 text-wine'}">${esc(j.nombre)}</span>`).join('')}</div>
-    <p class="text-xs mt-2 text-ashwagandha/70">Con menos de 6 personas, algunos tendrán 2 roles.</p></div>
+        <p class="text-xs mt-2 text-ashwagandha/70">Con menos de 6 personas, algunos tendrán 2 roles.</p></div>
+  ${simulado&&host?`<div class="mt-3 bg-white rounded-[24px] p-4 shadow-sm"><h2 class="text-sm font-extrabold text-elderberry mb-2">Probar como (modo simulado)</h2><div class="flex flex-wrap gap-2">${ORDEN_ROLES.map(r=>`<button onclick="rolElegido='${r}';render(true)" class="px-3 py-1.5 rounded-full text-xs font-extrabold ${rolElegido===r?'bg-poppy text-white':'bg-wine/15 text-wine'}">${ROLES[r].nombre}</button>`).join('')}</div></div>`:''}
   ${RUTAS.map(r=>`<div class="mt-3 bg-white rounded-[26px] p-4 shadow-sm border ${S.ruta===r.id?'border-poppy':'border-transparent'} ${r.activa?'':'opacity-70'}">
     <div class="flex gap-2 items-center"><h3 class="font-extrabold text-elderberry">${r.nombre}</h3>${r.activa?'':'<span class="px-2 py-0.5 rounded-full bg-wine/15 text-wine text-xs font-bold">Próximamente</span>'}</div>
     <p class="text-xs font-bold text-terracotta/80">${r.lugar}</p><p class="text-xs font-semibold mt-2">${r.bajada}</p>
@@ -737,7 +741,7 @@ function pCamino(){ const cp=cpAct(), prof=tengo('profeta'), nav=tengo('navegado
 
 // --- Misiones ---
 const cajaNivel=t=>caja(t, `<div data-montar="nivel" class="text-center"><div class="relative mx-auto w-40 h-40 rounded-full bg-elderberry border-4 border-whitesand overflow-hidden"><div class="absolute inset-[45%] rounded-full border-2 border-whitesand/50"></div><div id="burbuja" class="absolute left-1/2 top-1/2 -ml-5 -mt-5 w-10 h-10 rounded-full bg-poppy transition-transform"></div></div>
-      <p id="nivel-txt" class="mt-2 text-lg font-bold">Inclinado ✗</p><button id="nivel-hold" class="holdable mt-2 w-full py-3 rounded-xl bg-whitesand/15 text-sm font-bold">Sin giroscopio: mantén presionado</button></div>`);
+      <p id="nivel-txt" class="mt-2 text-lg font-bold">Inclinado ✗</p><button id="nivel-hold" class="holdable mt-2 w-full py-3 rounded-xl bg-whitesand/15 text-sm font-bold">Sin giroscopio: toca para activar</button></div>`);
 const caja=(titulo,html)=>`<div class="mt-3 bg-ashwagandha rounded-[24px] p-4 text-whitesand"><p class="text-sm font-extrabold uppercase tracking-wider text-poppy mb-2">${titulo}</p>${html}</div>`;
 const cajaRol=(r,txt,w)=>`<div class="mt-3 bg-ashwagandha rounded-[24px] p-4 text-whitesand"><div class="flex items-center gap-3">${avatar(r,'w-12 h-12')}<div><p class="text-xs font-extrabold uppercase tracking-wider text-poppy">Tu tarea · ${ROLES[r].nombre}</p><p class="text-xl font-bold leading-snug">${txt}</p></div></div><div class="mt-3">${w}</div></div>`;
 function widgetTarea(r,T,R){
@@ -790,7 +794,7 @@ function pCierre(){ return tengo('profeta')
 
 // --- Insignias ---
 const nivelIns = r => { const f=((S.stats.rol||{})[r]||{}).fallos||0; return f===0?'Oro':f<=2?'Plata':'Bronce'; };
-const chipIns = (r,niv,cls='') => `<div class="flex items-center gap-3 rounded-2xl bg-elderberry/70 p-3 ${cls}"><div class="w-14 h-14 rounded-full bg-whitesand flex items-center justify-center p-1.5 shrink-0 border-4 ${niv==='Oro'?'border-[#E8C547]':niv==='Plata'?'border-[#C9C9C9]':'border-[#B87333]'}">${IMG_OK['insignia-'+r]?png('insignia-'+r,'w-full h-full object-contain rounded-full'):AVATAR(r)}</div><div class="text-left"><p class="font-brand text-xl font-bold leading-tight">${INSIGNIAS[r].nombre}</p><p class="text-sm">${ROLES[r].nombre} · nivel ${niv}</p></div></div>`;
+const chipIns = (r,niv,cls='') => `<div class="flex items-center gap-3 rounded-2xl bg-elderberry/70 p-3 ${cls}"><div class="w-14 h-14 rounded-full bg-whitesand flex items-center justify-center p-1.5 shrink-0 border-4 ${niv==='Oro'?'border-[#E8C547]':niv==='Plata'?'border-[#C9C9C9]':'border-[#B87333]'}">${IMG_OK['insignia-'+r]?png('insignia-'+r,'w-full h-full object-contain rounded-full'):AVATAR[r]}</div><div class="text-left"><p class="font-brand text-xl font-bold leading-tight">${INSIGNIAS[r].nombre}</p><p class="text-sm">${ROLES[r].nombre} · nivel ${niv}</p></div></div>`;
 function guardarInsignias(){ if(!S||S.fase!=='final') return; const clv='ins_'+S.codigo+'_'+S.stats.fin; if(store.get(clv)) return; store.set(clv,1);
   const lista=store.get('insignias')||[]; misRoles().forEach(r=>lista.push({ rol:r, nivel:nivelIns(r), ruta:ruta().nombre, fecha:Date.now() })); store.set('insignias',lista); }
 
