@@ -495,11 +495,12 @@ const MONTAJES = {
     bt.addEventListener('pointerdown',e=>{ e.preventDefault(); sumar(); bt.classList.add('scale-95'); setTimeout(()=>bt.classList.remove('scale-95'),80); });
   },
   // TAREA Equilibrista: celular plano 3 segundos seguidos
-  nivelTarea(el){ const bur=el.querySelector('[data-burbuja]'), bar=el.querySelector('[data-barra]'), hold=el.querySelector('[data-hold]'); let plano=false, viaSensor=false, acum=0, listo=false;
-    escucharOrientacion(e=>{ if(e.beta==null) return; viaSensor=true; const x=Math.max(-40,Math.min(40,e.gamma||0)), y=Math.max(-40,Math.min(40,e.beta||0)); bur.style.transform=`translate(${x*1.5}px,${y*1.5}px)`; plano=Math.abs(x)<8&&Math.abs(y)<8; });
-    const on=e=>{ e.preventDefault(); if(!viaSensor) plano=true; }, off=()=>{ if(!viaSensor) plano=false; };
-    hold.addEventListener('pointerdown',on); hold.addEventListener('pointerup',off); hold.addEventListener('pointerleave',off);
-    const iv=setInterval(()=>{ if(listo) return; acum = plano ? acum+0.1 : 0; bur.classList.toggle('bg-whitesand',plano); bur.classList.toggle('bg-poppy',!plano); bar.style.width=Math.min(100,acum/3*100)+'%';
+  nivelTarea(el){ const bur=el.querySelector('[data-burbuja]'), bar=el.querySelector('[data-barra]'), hold=el.querySelector('[data-hold]'); let plano=false, forzado=false, acum=0, listo=false;
+    escucharOrientacion(e=>{ if(e.beta==null) return; const x=Math.max(-40,Math.min(40,e.gamma||0)), y=Math.max(-40,Math.min(40,e.beta||0)); bur.style.transform=`translate(${x*1.5}px,${y*1.5}px)`; plano=Math.abs(x)<18&&Math.abs(y)<18; });
+    const on=e=>{ e.preventDefault(); forzado=true; hold.classList.add('bg-poppy'); hold.textContent='✓ PLANO (sigue presionando)'; };
+    const off=()=>{ forzado=false; hold.classList.remove('bg-poppy'); hold.textContent='Sin giroscopio: mantén presionado'; };
+    hold.addEventListener('pointerdown',on); hold.addEventListener('pointerup',off); hold.addEventListener('pointerleave',off); hold.addEventListener('pointercancel',off);
+    const iv=setInterval(()=>{ if(listo) return; const ok=plano||forzado; acum = ok ? acum+0.1 : 0; bur.classList.toggle('bg-whitesand',ok); bur.classList.toggle('bg-poppy',!ok); bar.style.width=Math.min(100,acum/3*100)+'%';
       if (acum>=3){ listo=true; bip(990,.2); accion({k:'tarea',rol:'equilibrista'}); } },100); alLimpiar(()=>clearInterval(iv));
   },
   // Micrófono: graba 3 segundos; si suena fuerte, la tarea se cumple sola (sin que el Profeta apruebe)
