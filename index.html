@@ -165,7 +165,8 @@ const PICO = `<svg viewBox="0 0 375 150" preserveAspectRatio="none" class="absol
   <polygon points="85,145 188,8 290,145" fill="#5B1B3A"/><polygon points="188,8 153,55 172,50 188,64 205,48 222,55" fill="#E5C1A1"/></svg>`;
 const arbol = (x,y,s=1)=> IMG_OK.arbol ? `<image href="img/arbol.png" x="${x-20*s}" y="${y-26*s}" width="${40*s}" height="${52*s}"/>` : `<g transform="translate(${x},${y}) scale(${s})"><rect x="-3" y="14" width="6" height="10" rx="2" fill="#87332B"/><polygon points="0,-16 -14,6 14,6" fill="#5C4E16"/><polygon points="0,-6 -17,16 17,16" fill="#5C4E16"/></g>`;
 // posiciones (%) de los 6 puntos sobre el sendero del mapa
-const POS = [[30,88],[60,74],[34,58],[58,42],[40,26],[56,10]];
+const POS = [[30,92],[60,78],[29,52],[60,35],[37,22],[56,7]];
+const TOTEM = [[-17,4],[43,5],[-17,4],[43,5],[-17,4],[43,5]];
 // Dibujos a mano: si existe img/<nombre>.png se usa; si no, aparece el dibujo por defecto
 const IMG_OK = {};
 ['logo','fondo-inicio','rol-profeta','rol-navegador','rol-fotografo','rol-agitador','rol-microfono','rol-equilibrista','arbol','sello-postal','insignia-profeta','insignia-navegador','insignia-fotografo','insignia-agitador','insignia-microfono','insignia-equilibrista']
@@ -239,10 +240,13 @@ function asignarRoles(){
   if (simulado && rolElegido){ const yo=S.jugadores[0].id, bots=S.jugadores.slice(1).map(j=>j.id); let k=0;
     ORDEN_ROLES.forEach(r=>{ if(S.roles[r]===yo) S.roles[r]=bots[k++%bots.length]; }); S.roles[rolElegido]=yo; }
 }
-function elegirNFC(){ // al azar; si hay 2+ personas, nunca el Profeta (en iPhone el NFC abre otra pestaña)
+function elegirNFC(){ // rota entre todos menos el Profeta; nadie repite hasta que todos tocaron
   S.pase=null;
-  const ids=S.jugadores.map(j=>j.id), op = ids.length>1 ? ids.filter(i=>i!==quien('profeta')) : ids;
-  S.nfcTurno = op[Math.floor(Math.random()*op.length)];
+  const prof=quien('profeta'), ids=S.jugadores.map(j=>j.id), op = ids.length>1 ? ids.filter(i=>i!==prof) : ids;
+  let libres = op.filter(i=>!(S.nfcUsados||[]).includes(i));
+  if (!libres.length){ S.nfcUsados=[]; libres=op.filter(i=>i!==S.nfcTurno); if(!libres.length) libres=op; }
+  S.nfcTurno = libres[Math.floor(Math.random()*libres.length)];
+  S.nfcUsados=(S.nfcUsados||[]).concat(S.nfcTurno);
 }
 // --- Tareas por rol: cada misión tiene "rondas" y en cada ronda cada rol tiene UNA tarea ---
 const rumboAzar = () => RUMBOS[Math.floor(Math.random()*4)];
@@ -584,7 +588,7 @@ let estadoRed='Sin conexión'; function red(t){ estadoRed=t; const e=$('estado-r
 const btn=(txt,on,cls='bg-poppy')=>`<button onclick="${on}" class="w-full py-3.5 rounded-2xl ${cls} text-whitesand font-brand text-lg font-semibold shadow-lg active:scale-95 transition">${txt}</button>`;
 const atras=on=>`<button onclick="${on}" class="w-9 h-9 rounded-full bg-ashwagandha/60 text-whitesand flex items-center justify-center">‹</button>`;
 const icoRol=r=>IMG_OK['rol-'+r]?png('rol-'+r,'w-full h-full object-contain'):AVATAR[r];
-const avatar=(r,c='w-12 h-12')=>`<div class="${c} rounded-xl bg-grass/60 border border-whitesand/20 p-0.5 shrink-0">${IMG_OK['rol-'+r]?png('rol-'+r,'w-full h-full object-contain'):AVATAR[r]}</div>`;
+const avatar=(r,c='w-12 h-12')=>`<div class="${c} rounded-xl bg-[#E5C1A1] p-0.5 shrink-0">${IMG_OK['rol-'+r]?png('rol-'+r,'w-full h-full object-contain'):AVATAR[r]}</div>`;
 const chipRoles=id=>misRoles(id).map(r=>ROLES[r].nombre).join(' + ');
 
 let ultimaClave='';
@@ -611,7 +615,7 @@ function pantalla(){
 
 // Teleférico sobre la imagen de fondo (mismo encuadre: centrado y pegado abajo)
 const TELEFERICO = (() => {
-  const P = 'M104 679 L396 784 L720 900', D = 60;
+  const P = 'M720 900 L396 784 L104 679', D = 60;
   const cab = (color, techo, f) => `<g opacity="0"><animateMotion dur="${D}s" begin="${-(f*D).toFixed(1)}s" repeatCount="indefinite" path="${P}"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.03;.97;1" dur="${D}s" begin="${-(f*D).toFixed(1)}s" repeatCount="indefinite"/><g transform="scale(2)"><line y2="7" stroke="#3A1B30"/><rect x="-3.5" y="6" width="7" height="2" rx="1" fill="#3A1B30"/><rect x="-6" y="8" width="12" height="11" rx="2.2" fill="${color}"/><rect x="-6" y="8" width="12" height="3" rx="1.5" fill="${techo}"/><rect x="-4.6" y="12" width="3.8" height="3.8" rx=".7" fill="#E8D2C0" opacity=".85"/><rect x=".8" y="12" width="3.8" height="3.8" rx=".7" fill="#E8D2C0" opacity=".85"/></g></g>`;
   return `<svg viewBox="0 0 720 1288" preserveAspectRatio="xMidYMax slice" class="absolute inset-0 w-full h-full pointer-events-none"><path d="${P}" fill="none" stroke="#3A1B30" stroke-width="2"/><rect x="393" y="772" width="6" height="18" fill="#3A1B30"/><rect x="101" y="668" width="6" height="14" fill="#3A1B30"/>${cab('#C94A3A','#8E2A22',.12)}${cab('#2F6FA8','#244E7A',.37)}${cab('#C94A3A','#8E2A22',.62)}${cab('#2F6FA8','#244E7A',.87)}</svg>`;
 })();
@@ -647,7 +651,7 @@ function pInicio(){ const op=(ico,t,s,on)=>`<button onclick="${on}" class="w-ful
     <div class="relative z-10 flex justify-end"><span class="px-2.5 py-0.5 rounded-full bg-elderberry/75 text-whitesand text-xs font-bold">Hola, ${esc(perfil.nombre)}</span></div>
     <div class="relative z-10 mt-3"><h1 class="text-[44px] leading-none font-bold text-whitesand drop-shadow">Tupahue</h1><p class="font-brand text-sm font-semibold text-whitesand bg-elderberry/70 inline-block px-3.5 py-0.5 rounded-full mt-1">Juega en grupo</p></div></div>
   <div class="px-5 space-y-2.5">${salaGuardada()?op('↺','Volver a la sala '+salaGuardada().cod, salaGuardada().host?'Retoma tu sala como Profeta':'Vuelve a la sala de tu grupo',"volverSala()"):''}${op('✦','Crear sala','Serás el Profeta del grupo',"crearSala(false)")}${op('#','Unirse con código','Únete a la sala de un compañero',"vista='unirse';render()")}${op('⚡','Probar con jugadores simulados','Para practicar sin otros celulares',"crearSala(true)")}</div>
-  ${misInsignias()}<div class="mt-5 px-5"><h2 class="font-bold uppercase tracking-wider text-whitesand mb-2">Rutas</h2>
+<div class="mt-5 px-5"><h2 class="font-bold uppercase tracking-wider text-whitesand mb-2">Rutas</h2>
     <div class="flex gap-3 overflow-x-auto no-scroll pb-2 snap-x">${RUTAS.map(cardRuta).join('')}</div>
     <p class="text-center mt-4"><button onclick="salirPerfil()" class="text-xs font-bold text-whitesand/70 underline">No soy ${esc(perfil.nombre)}</button></p></div></div>`; }
 
@@ -682,7 +686,7 @@ function mapaSVG(){ const n=ruta().checkpoints.length;
     <path d="M110 300 C240 270,250 240,130 195 C40 160,230 150,220 120 C200 80,120 95,150 60 C170 35,220 40,210 20" fill="none" stroke="#87332B" stroke-width="2.5" stroke-dasharray="6 8"/>
     ${arbol(55,70,1.1)}${arbol(310,80,1.1)}${arbol(320,200,1)}${arbol(45,240,1.1)}${arbol(285,290,1)}${arbol(60,300,.9)}${arbol(250,170,.8)}</svg>
     ${ruta().checkpoints.map((c,i)=>{ const hecho=i<S.cp, act=i===S.cp; return `<div style="left:${POS[i][0]}%;top:${POS[i][1]}%" class="absolute -translate-x-1/2 -translate-y-1/2 text-center">
-      <svg viewBox="0 0 16 30" class="absolute -left-3 -top-4 w-3 h-6 z-20"><rect x="2" y="2" width="4" height="27" rx="1.5" fill="#B5643F" stroke="#5B1B3A" stroke-width=".8"/><path d="M6 3 L15 6 L6 9Z" fill="${hecho?'#84752F':'#D6533F'}"/></svg><div class="relative inline-flex ${act?'late':''}"><span class="relative z-10 w-9 h-9 rounded-full flex items-center justify-center font-brand font-bold text-sm border-2 border-whitesand shadow-lg ${hecho?'bg-ashwagandha':act?'bg-poppy':'bg-elderberry'} text-whitesand">${hecho?'✓':i+1}</span></div>
+            <div class="relative inline-flex ${act?'late':''}"><svg viewBox="0 0 16 30" style="left:${TOTEM[i][0]}px;top:${TOTEM[i][1]}px" class="absolute w-4 h-8 z-20"><rect x="2" y="2" width="4" height="27" rx="1.5" fill="#B5643F" stroke="#5B1B3A" stroke-width=".8"/><path d="M6 3 L15 6 L6 9Z" fill="${hecho?'#84752F':'#D6533F'}"/></svg><span class="relative z-10 w-9 h-9 rounded-full flex items-center justify-center font-brand font-bold text-sm border-2 border-whitesand shadow-lg ${hecho?'bg-ashwagandha':act?'bg-poppy':'bg-elderberry'} text-whitesand">${hecho?'✓':i+1}</span></div>
       ${hecho ? `<span class="block mt-0.5 px-2 py-0.5 rounded-xl bg-whitesand text-elderberry text-xs font-bold whitespace-nowrap shadow">${c.lugar}</span>` : act ? `<span class="block mt-0.5 px-2 py-0.5 rounded-xl bg-poppy text-whitesand text-xs font-bold whitespace-nowrap shadow">Centinela ${i+1}</span>` : ''}</div>`; }).join('')}</div>`; }
 
 
