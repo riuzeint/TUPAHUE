@@ -588,7 +588,7 @@ let estadoRed='Sin conexión'; function red(t){ estadoRed=t; const e=$('estado-r
 const btn=(txt,on,cls='bg-poppy')=>`<button onclick="${on}" class="w-full py-3.5 rounded-2xl ${cls} text-whitesand font-brand text-lg font-semibold shadow-lg active:scale-95 transition">${txt}</button>`;
 const atras=on=>`<button onclick="${on}" class="w-9 h-9 rounded-full bg-ashwagandha/60 text-whitesand flex items-center justify-center">‹</button>`;
 const icoRol=r=>IMG_OK['rol-'+r]?png('rol-'+r,'w-full h-full object-contain'):AVATAR[r];
-const avatar=(r,c='w-12 h-12')=>`<div class="${c} rounded-xl bg-[#E5C1A1] p-0.5 shrink-0">${IMG_OK['rol-'+r]?png('rol-'+r,'w-full h-full object-contain'):AVATAR[r]}</div>`;
+const avatar=(r,c='w-12 h-12')=>`<div class="${c} rounded-xl bg-grass/60 border border-whitesand/20 p-0.5 shrink-0">${IMG_OK['rol-'+r]?png('rol-'+r,'w-full h-full object-contain'):AVATAR[r]}</div>`;
 const chipRoles=id=>misRoles(id).map(r=>ROLES[r].nombre).join(' + ');
 
 let ultimaClave='';
@@ -801,7 +801,7 @@ function pCierre(){ return tengo('profeta')
 
 // --- Insignias ---
 const nivelIns = r => { const f=((S.stats.rol||{})[r]||{}).fallos||0; return f===0?'Oro':f<=2?'Plata':'Bronce'; };
-const chipIns = (r,niv,cls='') => `<div class="flex items-center gap-3 rounded-2xl bg-elderberry/70 p-3 ${cls}"><div class="w-14 h-14 rounded-full bg-whitesand flex items-center justify-center p-1.5 shrink-0 border-4 ${niv==='Oro'?'border-[#E8C547]':niv==='Plata'?'border-[#C9C9C9]':'border-[#B87333]'}">${IMG_OK['insignia-'+r]?png('insignia-'+r,'w-full h-full object-contain rounded-full'):AVATAR[r]}</div><div class="text-left"><p class="font-brand text-xl font-bold leading-tight">${INSIGNIAS[r].nombre}</p><p class="text-sm">${ROLES[r].nombre} · nivel ${niv}</p></div></div>`;
+const chipIns = (r,niv,cls='') => `<div class="flex items-center gap-4 rounded-2xl bg-elderberry/70 p-3 ${cls}"><div class="w-28 h-28 shrink-0 flex items-center justify-center">${IMG_OK['insignia-'+r]?png('insignia-'+r,'w-full h-full object-contain'):AVATAR[r]}</div><div class="text-left"><p class="font-brand text-2xl font-bold leading-tight">${INSIGNIAS[r].nombre}</p><p class="text-sm">${ROLES[r].nombre} · nivel ${niv}</p></div></div>`;
 function guardarInsignias(){ if(!S||S.fase!=='final') return; const clv='ins_'+S.codigo+'_'+S.stats.fin; if(store.get(clv)) return; store.set(clv,1);
   const lista=store.get('insignias')||[]; misRoles().forEach(r=>lista.push({ rol:r, nivel:nivelIns(r), ruta:ruta().nombre, fecha:Date.now() })); store.set('insignias',lista); }
 
@@ -812,7 +812,8 @@ function pFinal(){ guardarInsignias(); const st=S.stats, min=Math.max(1,Math.rou
     <p class="text-sm font-extrabold uppercase tracking-widest">Su recuerdo</p><h2 class="text-3xl font-bold mt-1">Pieza audiovisual</h2>
     ${soyAnfitrion?`<button onclick="verPieza()" class="flota mt-4 w-full py-8 rounded-[26px] bg-whitesand text-elderberry font-brand text-3xl font-bold shadow-xl">▶ Ver nuestra pieza</button><p class="mt-2 text-base">${MEDIA.length} fotos y audios del recorrido</p>`
       :`<p class="mt-3 text-xl font-bold">Júntense alrededor del celular de ${esc(nombre(quien('profeta')))}: ahí se reproduce.</p>`}</div>
-  <h2 class="text-2xl font-bold mt-6">${misRoles().length>1?'Tus insignias':'Tu insignia'}</h2>${misRoles().map(r=>chipIns(r,nivelIns(r),'mt-2')).join('')}
+    <a href="postal.pdf" target="_blank" download="Postal-Tupahue.pdf" class="block mt-5 w-full py-4 rounded-2xl bg-poppy text-whitesand text-center font-brand text-xl font-semibold shadow-lg active:scale-95"> Descarga la postal</a>
+      <h2 class="text-2xl font-bold mt-6">${misRoles().length>1?'Tus insignias':'Tu insignia'}</h2>${misRoles().map(r=>chipIns(r,nivelIns(r),'mt-2')).join('')}
   <p class="text-sm mt-1 text-whitesand/80">Quedó guardada en tu perfil.</p>
   <h2 class="text-xl font-bold mt-6">Equipo</h2><div class="mt-1">${S.jugadores.map(j=>fila(esc(j.nombre), misRoles(j.id).map(r=>`<span class="inline-flex items-center gap-1.5 align-middle">${avatar(r,'w-7 h-7')}${ROLES[r].nombre}</span>`).join(' · '))).join('')}</div>
   <h2 class="text-xl font-bold mt-6">Estadísticas</h2><div class="mt-1">${fila('Errores',st.errores)}${fila('Ayudas y comodines',st.ayudas)}${fila('Día',cap(d.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})))}${fila('Hora',d.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))}${fila('Clima',cap(st.clima)||'—')}
