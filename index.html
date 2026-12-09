@@ -593,7 +593,7 @@ const chipRoles=id=>misRoles(id).map(r=>ROLES[r].nombre).join(' + ');
 
 let ultimaClave='';
 // La pantalla se redibuja entera solo si cambia algo que ME afecta (así no se cortan grabaciones, brújulas, etc.)
-function clave(){ if(!S) return 'L|'+vista+'|'+!!perfil; const m=S.mision; let t='';
+function clave(){ if(!S) return 'L|'+vista+'|'+!!perfil+'|'+(typeof standN!=='undefined'?standN:''); const m=S.mision; let t='';
   if (m && m.tipo==='simon') t='s'+m.ronda;
   if (m && m.rondas){ const R=m.rondas[m.ronda]; t=m.ronda+':'+(R?misRoles().map(r=>{ const T=R.tareas[r]; if(!T) return ''; const q=T.requiere&&R.tareas[T.requiere]; return r+(T.hecho?1:0)+(T.intentos||0)+(q?(q.hecho?1:0):''); }).join(','):'fin'); }
   return [S.fase,S.cp,S.nfcTurno,S.pase?S.pase.ok.join(','):'-',S.ruta,S.jugadores.length,S.ayuda,sensoresOK,nfcActivo,m&&m.tipo,t].join('|'); }
@@ -609,7 +609,7 @@ function vivo(){ if(!S||!S.mision) return; const m=S.mision, set=(id,f)=>{ const
 }
 
 function pantalla(){
-  if (!S){ if(vista==='nfcsin') return pNfcSin(); if(vista==='bienvenida') return pBienvenida(); if(!perfil) return pRegistro(); return vista==='unirse'?pUnirse():pInicio(); }
+  if (!S){ if(vista==='stand') return pStand(); if(vista==='nfcsin') return pNfcSin(); if(vista==='bienvenida') return pBienvenida(); if(!perfil) return pRegistro(); return vista==='unirse'?pUnirse():pInicio(); }
   return ({ lobby:pLobby, roles:pRoles, revelar:pRevelar, camino:pCamino, mision:pMision, cierre:pCierre, final:pFinal })[S.fase]();
 }
 
@@ -859,6 +859,37 @@ function unirse(cod){ cod=(cod||$('u-c').value).trim().toUpperCase(); if(cod.len
 function salirSala(){ store.set('sala',null); store.set('host',null); location.href=location.pathname; }
 
 // Si la página se abrió desde un sticker NFC (?nfc=N): volver a la sala y registrar el toque
+
+/* ==========================================================================
+   STAND: si alguien toca un NFC sin estar en una partida, "despierta" ese
+   centinela: su celular muestra el capítulo y la tablet del stand salta a él.
+   ========================================================================== */
+const CAPS_STAND = [
+  { t:'¿Qué es Tupahue?', txt:'Un juego para explorar la ciudad en equipo. Tu celular se convierte en una herramienta de aventura.', ico:'🏔️' },
+  { t:'Arma tu equipo',   txt:'Escanea el tótem, crea una sala y comparte el código. Juegan hasta 6 personas.', ico:'👥' },
+  { t:'Seis roles',       txt:'Cada persona recibe un rol, y su celular usa un sensor distinto.', ico:'🎭' },
+  { t:'Centinelas',       txt:'En la ruta hay centinelas. Acerca tu celular y despierta una misión.', ico:'📍' },
+  { t:'Nadie gana solo',  txt:'Las misiones se resuelven en conjunto: cada rol aporta su parte.', ico:'🤝' },
+  { t:'Gana y recuerda',  txt:'Consigue insignias y una pieza audiovisual de tu recorrido.', ico:'🏅' },
+];
+let standN=null;
+function avisarStand(n){ try{ if(typeof mqtt==='undefined') return; BROKERS.forEach(url=>{ const c=mqtt.connect(url,{clientId:'tupv_'+Math.random().toString(36).slice(2,8),connectTimeout:6000,reconnectPeriod:0});
+  c.on('connect',()=>{ c.publish('tupahue/stand',JSON.stringify({n}),()=>setTimeout(()=>c.end(true),500)); }); c.on('error',()=>{}); }); }catch(e){} }
+function pStand(){ const c=CAPS_STAND[standN-1], v=new Set(store.get('stand')||[]), todos=v.size>=6;
+  return `<div class="entra min-h-[100dvh] ${todos?'bg-elderberry':'bg-grass'} px-6 py-10 flex flex-col justify-center text-whitesand text-center">
+    <span class="mx-auto px-5 py-1.5 rounded-full bg-poppy font-brand text-lg font-semibold">Centinela ${standN} despertado</span>
+    <div class="flota text-8xl mt-5">${c.ico}</div>
+    <h1 class="text-4xl font-bold mt-3">${c.t}</h1><p class="text-xl font-bold mt-3 leading-snug">${c.txt}</p>
+    <p class="mt-5 text-lg">👀 Mira la pantalla del stand</p>
+    <div class="flex justify-center gap-2 mt-6">${[1,2,3,4,5,6].map(i=>`<span class="w-10 h-10 rounded-full flex items-center justify-center font-brand font-bold ${v.has(i)?'bg-whitesand text-elderberry':'bg-whitesand/20'}">${v.has(i)?'✓':i}</span>`).join('')}</div>
+    <p class="mt-2 text-base">${todos?'¡Despertaste los 6 centinelas!':'Despierta los 6 centinelas del stand'}</p>
+    ${todos?`<div class="mt-6 rounded-[28px] bg-whitesand text-elderberry p-5"><p class="text-5xl">🏅</p><p class="font-brand text-2xl font-bold">Explorador/a de Tupahue</p><p class="text-base">Insignia guardada en tu perfil</p></div>`:''}
+    <div class="mt-6">${btn('Jugar de verdad: arma tu sala →','irAJugar()')}</div>
+    <p class="mt-6 text-sm text-whitesand/70">¿Estabas jugando una partida? Vuelve a tu pestaña.</p></div>`; }
+function marcarStand(n){ const v=new Set(store.get('stand')||[]), antes=v.size; v.add(n); store.set('stand',[...v]);
+  if (v.size>=6 && antes<6){ const l=store.get('insignias')||[]; l.push({ rol:'profeta', nivel:'Oro', ruta:'Stand', fecha:Date.now() }); store.set('insignias',l); } }
+function irAJugar(){ standN=null; vista=perfil?'inicio':'registro'; render(true); }
+
 // Al abrir la página desde un sticker NFC (?nfc=N)
 if (nfcURL) try{ history.replaceState(null,'',location.pathname); }catch(e){}   // se limpia la dirección: así el aviso no vuelve a salir al recargar
 const gIni = salaGuardada();
@@ -866,6 +897,7 @@ if (nfcURL){
   if (perfil && gIni && !gIni.host){ vista='inicio'; unirse(gIni.cod); toast('Leyendo NFC '+nfcURL+'…');
     const iv=setInterval(()=>{ if(S && S.fase==='camino'){ accion({k:'nfc',n:nfcURL}); clearInterval(iv); } },1200); setTimeout(()=>clearInterval(iv),60000); }
   else if (perfil && gIni && gIni.host){ vista='inicio'; volverSala(); }
+  else if (nfcURL>=1 && nfcURL<=6){ vista='stand'; standN=nfcURL; marcarStand(nfcURL); avisarStand(nfcURL); }   // no está en una partida: centinela del stand
   else vista='nfcsin';
 }
 // Si la página se recargó o se cerró a mitad del juego, vuelve sola a la sala
