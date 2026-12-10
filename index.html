@@ -65,9 +65,17 @@ const RUTAS = [
         rumboSecreto:90, palabra:'TUPAHUE', pistaProfeta:'En la dirección que apunte el Navegador hay una palabra escondida. Él la verá en su pantalla: pídansela.' },
       { lugar:'Taller de Interacción Digital', nfc:6, rumbo:90, final:true, pista:'Sigan el pasillo hasta el fondo: el lugar donde nació este juego.' },
     ]},
-  { id:'cascada', nombre:'La Cascada', etiqueta:'Cerro', lugar:'Cerro San Cristóbal · Santiago', activa:false,
+  { id:'cascada', nombre:'La Cascada', etiqueta:'Cerro', lugar:'Cerro San Cristóbal · Santiago', activa:true,
     tiempo:'~90 min', dificultad:6, completada:0,
-    bajada:'Acceso Pedro de Valdivia → Mirador Mapulemu → Jardín Mapulemu → La Cascada.' },
+    bajada:'Acceso Pedro de Valdivia → Mirador Mapulemu → Jardín Mapulemu → La Cascada.',
+    intro:'Este cerro se llamaba Tupahue mucho antes de llamarse San Cristóbal. Hoy lo vamos a subir juntos, de a poco, por senderos, miradores y jardines. Ninguno de nosotros puede llegar solo hasta la cascada. Primero, el NFC del acceso por Pedro de Valdivia.',
+    cierre:'Llegamos a la cascada. En el camino cada uno tuvo una parte: la voz, la brújula, la cámara, el movimiento, el oído y el equilibrio. Ninguna servía sola. Subir el cerro juntos, escuchándolo y mirándolo, se llama comunidad.',
+    checkpoints:[
+      { lugar:'Acceso Pedro de Valdivia', nfc:1, rumbo:0, mision:'equilibrio', pista:'Empiecen en la entrada del cerro por Pedro de Valdivia, donde parte el sendero.' },
+      { lugar:'Mirador Mapulemu',         nfc:2, rumbo:0, mision:'retrato',    pista:'Sigan subiendo hasta el mirador: desde ahí se ve la ciudad completa.' },
+      { lugar:'Jardín Mapulemu',          nfc:3, rumbo:0, mision:'colores',    pista:'Bajen al jardín: las plantas y las flores esconden todos los colores.' },
+      { lugar:'La Cascada',               nfc:4, rumbo:0, final:true,          pista:'Sigan el agua: al final del camino los espera la cascada.' },
+    ]},
 ];
 
 const MISIONES = {
@@ -167,6 +175,9 @@ const arbol = (x,y,s=1)=> IMG_OK.arbol ? `<image href="img/arbol.png" x="${x-20*
 // posiciones (%) de los 6 puntos sobre el sendero del mapa
 const POS = [[30,92],[60,78],[29,52],[60,35],[37,22],[56,7]];
 const TOTEM = [[-17,4],[43,5],[-17,4],[43,5],[-17,4],[43,5]];
+// Con menos de 6 centinelas se usan estas posiciones del mapa (la última siempre queda en la cima del camino)
+const IDX_MAPA = { 4:[0,2,3,5] };
+const ixm = i => (IDX_MAPA[ruta().checkpoints.length]||[0,1,2,3,4,5])[i];
 // Dibujos a mano: si existe img/<nombre>.png se usa; si no, aparece el dibujo por defecto
 const IMG_OK = {};
 ['logo','fondo-inicio','rol-profeta','rol-navegador','rol-fotografo','rol-agitador','rol-microfono','rol-equilibrista','arbol','sello-postal','insignia-profeta','insignia-navegador','insignia-fotografo','insignia-agitador','insignia-microfono','insignia-equilibrista']
@@ -691,8 +702,8 @@ function mapaSVG(){ const n=ruta().checkpoints.length;
     <path d="M110 300 C240 270,250 240,130 195 C40 160,230 150,220 120 C200 80,120 95,150 60 C170 35,220 40,210 20" fill="none" stroke="#E5C1A1" stroke-width="22" stroke-linecap="round"/>
     <path d="M110 300 C240 270,250 240,130 195 C40 160,230 150,220 120 C200 80,120 95,150 60 C170 35,220 40,210 20" fill="none" stroke="#87332B" stroke-width="2.5" stroke-dasharray="6 8"/>
     ${arbol(55,70,1.1)}${arbol(310,80,1.1)}${arbol(320,200,1)}${arbol(45,240,1.1)}${arbol(285,290,1)}${arbol(60,300,.9)}${arbol(250,170,.8)}</svg>
-    ${ruta().checkpoints.map((c,i)=>{ const hecho=i<S.cp, act=i===S.cp; return `<div style="left:${POS[i][0]}%;top:${POS[i][1]}%" class="absolute -translate-x-1/2 -translate-y-1/2 text-center">
-            <div class="relative inline-flex ${act?'late':''}"><svg viewBox="0 0 16 30" style="left:${TOTEM[i][0]}px;top:${TOTEM[i][1]}px" class="absolute w-4 h-8 z-20"><rect x="2" y="2" width="4" height="27" rx="1.5" fill="#B5643F" stroke="#5B1B3A" stroke-width=".8"/><path d="M6 3 L15 6 L6 9Z" fill="${hecho?'#84752F':'#D6533F'}"/></svg><span class="relative z-10 w-9 h-9 rounded-full flex items-center justify-center font-brand font-bold text-sm border-2 border-whitesand shadow-lg ${hecho?'bg-ashwagandha':act?'bg-poppy':'bg-elderberry'} text-whitesand">${hecho?'✓':i+1}</span></div>
+    ${ruta().checkpoints.map((c,i)=>{ const hecho=i<S.cp, act=i===S.cp; return `<div style="left:${POS[ixm(i)][0]}%;top:${POS[ixm(i)][1]}%" class="absolute -translate-x-1/2 -translate-y-1/2 text-center">
+            <div class="relative inline-flex ${act?'late':''}"><svg viewBox="0 0 16 30" style="left:${TOTEM[ixm(i)][0]}px;top:${TOTEM[ixm(i)][1]}px" class="absolute w-4 h-8 z-20"><rect x="2" y="2" width="4" height="27" rx="1.5" fill="#B5643F" stroke="#5B1B3A" stroke-width=".8"/><path d="M6 3 L15 6 L6 9Z" fill="${hecho?'#84752F':'#D6533F'}"/></svg><span class="relative z-10 w-9 h-9 rounded-full flex items-center justify-center font-brand font-bold text-sm border-2 border-whitesand shadow-lg ${hecho?'bg-ashwagandha':act?'bg-poppy':'bg-elderberry'} text-whitesand">${hecho?'✓':i+1}</span></div>
       ${hecho ? `<span class="block mt-0.5 px-2 py-0.5 rounded-xl bg-whitesand text-elderberry text-xs font-bold whitespace-nowrap shadow">${c.lugar}</span>` : act ? `<span class="block mt-0.5 px-2 py-0.5 rounded-xl bg-poppy text-whitesand text-xs font-bold whitespace-nowrap shadow">Centinela ${i+1}</span>` : ''}</div>`; }).join('')}</div>`; }
 
 
