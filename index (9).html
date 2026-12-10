@@ -67,14 +67,16 @@ const RUTAS = [
     ]},
   { id:'cascada', nombre:'La Cascada', etiqueta:'Cerro', lugar:'Cerro San Cristóbal · Santiago', activa:true,
     tiempo:'~90 min', dificultad:6, completada:0,
-    bajada:'Acceso Pedro de Valdivia → Mirador Mapulemu → Jardín Mapulemu → La Cascada.',
-    intro:'Este cerro se llamaba Tupahue mucho antes de llamarse San Cristóbal. Hoy lo vamos a subir juntos, de a poco, por senderos, miradores y jardines. Ninguno de nosotros puede llegar solo hasta la cascada. Primero, el NFC del acceso por Pedro de Valdivia.',
+    bajada:'Acceso Pedro de Valdivia → Jardín Japonés → Mirador Mapulemu → Jardín Botánico Mapulemu → Paseo Metropolitano → La Cascada.',
+    intro:'Este cerro se llamaba Tupahue mucho antes de llamarse San Cristóbal. Hoy lo vamos a subir juntos, de a poco, por jardines, miradores y senderos. Ninguno de nosotros puede llegar solo hasta la cascada. Empezamos aquí mismo, en el acceso por Pedro de Valdivia, con nuestra primera misión.',
     cierre:'Llegamos a la cascada. En el camino cada uno tuvo una parte: la voz, la brújula, la cámara, el movimiento, el oído y el equilibrio. Ninguna servía sola. Subir el cerro juntos, escuchándolo y mirándolo, se llama comunidad.',
     checkpoints:[
-      { lugar:'Acceso Pedro de Valdivia', nfc:1, rumbo:0, mision:'equilibrio', pista:'Empiecen en la entrada del cerro por Pedro de Valdivia, donde parte el sendero.' },
-      { lugar:'Mirador Mapulemu',         nfc:2, rumbo:0, mision:'retrato',    pista:'Sigan subiendo hasta el mirador: desde ahí se ve la ciudad completa.' },
-      { lugar:'Jardín Mapulemu',          nfc:3, rumbo:0, mision:'colores',    pista:'Bajen al jardín: las plantas y las flores esconden todos los colores.' },
-      { lugar:'La Cascada',               nfc:4, rumbo:0, final:true,          pista:'Sigan el agua: al final del camino los espera la cascada.' },
+      { lugar:'Acceso Pedro de Valdivia',  sinNfc:true, rumbo:0, mision:'equilibrio', pista:'Empiecen en la entrada del cerro por Pedro de Valdivia, donde parte el sendero.' },
+      { lugar:'Jardín Japonés',            nfc:1, rumbo:0, mision:'sonidos',    pista:'Sigan el camino hasta el jardín donde todo se ve quieto y cuidado.' },
+      { lugar:'Mirador Mapulemu',          nfc:2, rumbo:0, mision:'retrato',    pista:'Suban hasta el mirador: desde ahí se ve la ciudad completa.' },
+      { lugar:'Jardín Botánico Mapulemu',  nfc:3, rumbo:0, mision:'colores',    pista:'Bajen al jardín botánico: las plantas y las flores esconden todos los colores.' },
+      { lugar:'Paseo Metropolitano',       nfc:4, rumbo:0, mision:'simon',      pista:'Tomen el paseo que recorre el cerro, el camino de todos.' },
+      { lugar:'La Cascada',                nfc:5, rumbo:0, final:true,          pista:'Sigan el agua: al final del camino los espera la cascada.' },
     ]},
 ];
 
@@ -251,6 +253,9 @@ function asignarRoles(){
   if (simulado && rolElegido){ const yo=S.jugadores[0].id, bots=S.jugadores.slice(1).map(j=>j.id); let k=0;
     ORDEN_ROLES.forEach(r=>{ if(S.roles[r]===yo) S.roles[r]=bots[k++%bots.length]; }); S.roles[rolElegido]=yo; }
 }
+function entrarCentinela(){ // si el centinela no usa NFC (sinNfc:true), se pasa directo a la misión
+  const cp=cpAct();
+  if (cp && cp.sinNfc && !cp.final){ S.fase='mision'; S.mision=prepararMision(cp); S.nfcTurno=null; } else elegirNFC(); }
 function elegirNFC(){ // rota entre todos menos el Profeta; nadie repite hasta que todos tocaron
   S.pase=null;
   const prof=quien('profeta'), ids=S.jugadores.map(j=>j.id), op = ids.length>1 ? ids.filter(i=>i!==prof) : ids;
@@ -319,7 +324,7 @@ function procesar(id, a){
     case 'comenzar': if(S.ruta && S.jugadores.length>=2){ asignarRoles(); S.fase='roles'; } break;
     // --- roles e historia (solo el Profeta) ---
     case 'rolesListos': if(id===quien('profeta')) S.fase='revelar'; break;
-    case 'iniciar': if(id===quien('profeta')){ S.fase='camino'; S.cp=0; S.stats.inicio=Date.now(); elegirNFC(); } break;
+    case 'iniciar': if(id===quien('profeta')){ S.fase='camino'; S.cp=0; S.stats.inicio=Date.now(); entrarCentinela(); } break;
     case 'ayuda': S.ayuda=true; S.stats.ayudas++; break;
     // --- COMODÍN del Profeta: cambia al instante quién toca el NFC (si esa persona no puede) ---
     case 'comodin': { if (S.fase!=='camino' || id!==quien('profeta')) return;
@@ -400,7 +405,7 @@ function aplicarPase(){ const p=S.pase; if(!p) return; S.nfcTurno=p.a; S.pase=nu
   aviso('Aprobado: ahora el NFC lo toca '+nombre(p.a)+'.'); }
 function completar(){
   const m=S.mision; S.stats.misiones.push({ tipo:m.tipo, seg:Math.round((Date.now()-m.inicio)/1000), errores:m.errores });
-  S.mision=null; S.cp++; S.fase='camino'; S.ayuda=false; S.aviso=null; S.celebrar=Date.now(); elegirNFC(); cambio();
+  S.mision=null; S.cp++; S.fase='camino'; S.ayuda=false; S.aviso=null; S.celebrar=Date.now(); entrarCentinela(); cambio();
 }
 function buscarClima(){ if (typeof fetch!=='function') return;
   fetch('https://api.open-meteo.com/v1/forecast?latitude=-33.43&longitude=-70.63&current=temperature_2m,weather_code')
