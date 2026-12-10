@@ -526,17 +526,23 @@ const MONTAJES = {
     };
   },
   // Navegador: brújula hacia un rumbo (en el camino solo orienta; en una tarea, 3 s apuntando la cumple)
-  brujula(el){ const meta=parseFloat(el.dataset.rumbo), mision=el.dataset.mision==='1'; let rumbo=0, viaSensor=false, acum=0, latido=0;
-    escucharOrientacion(e=>{ const r=rumboDe(e); if(r!=null){ viaSensor=true; rumbo=r; } });
-    const sl=$('rumbo-slider'); if(sl) sl.addEventListener('input',()=>{ if(!viaSensor) rumbo=parseFloat(sl.value); });
-    const iv=setInterval(()=>{ const flecha=$('flecha'); if(flecha) flecha.style.transform=`rotate(${meta-rumbo}deg)`;
-      const d=difAng(meta,rumbo), cerca=d<15, txt=$('rumbo-txt'); if(txt) txt.textContent = cerca?'¡Es por aquí! Mantén…':(Math.round(d)+'° de diferencia');
+  brujula(el){ const meta=parseFloat(el.dataset.rumbo), mision=el.dataset.mision==='1'; let sensor=null, acum=0, latido=0;
+    const k=meta+'|'+mision+'|'+(S?S.cp:''); if(barraRumbo.k!==k) barraRumbo={k,v:null};   // la barra se recuerda si la pantalla se redibuja
+    const sl=el.querySelector('#rumbo-slider'), volver=el.querySelector('[data-sensor]'); if(barraRumbo.v!=null) sl.value=barraRumbo.v;
+    escucharOrientacion(e=>{ const r=rumboDe(e); if(r!=null) sensor=r; });
+    sl.addEventListener('input',()=>{ barraRumbo.v=parseFloat(sl.value); });   // si se mueve la barra, manda la barra
+    volver.addEventListener('click',()=>{ barraRumbo.v=null; sl.value=0; });
+    const iv=setInterval(()=>{ const rumbo = barraRumbo.v!=null ? barraRumbo.v : sensor, hay=rumbo!=null;
+      volver.classList.toggle('hidden', barraRumbo.v==null || sensor==null);
+      const flecha=$('flecha'); if(flecha) flecha.style.transform=`rotate(${hay?meta-rumbo:0}deg)`;
+      const d=hay?difAng(meta,rumbo):null, cerca=hay&&d<15, txt=$('rumbo-txt'); if(txt) txt.textContent = !hay?'Gira el celular o mueve la barra':cerca?'¡Es por aquí! Mantén…':(Math.round(d)+'° de diferencia');
       const anillo=$('anillo'); if(anillo) anillo.classList.toggle('late',cerca);
       if (cerca && Date.now()-latido>900){ latido=Date.now(); bip(1200,.06); vibrar(60); }
       if (mision){ acum = cerca ? acum+0.1 : 0; if(acum>=3){ acum=-999; accion({k:'tarea',rol:'navegador'}); } }
     },100); alLimpiar(()=>clearInterval(iv));
   },
 };
+let barraRumbo={k:null,v:null};
 
 // Cámara + IA de objetos (COCO-SSD, corre en el mismo celular)
 let modeloIA=null, cargandoIA=null;
@@ -588,7 +594,7 @@ let estadoRed='Sin conexión'; function red(t){ estadoRed=t; const e=$('estado-r
 const btn=(txt,on,cls='bg-poppy')=>`<button onclick="${on}" class="w-full py-3.5 rounded-2xl ${cls} text-whitesand font-brand text-lg font-semibold shadow-lg active:scale-95 transition">${txt}</button>`;
 const atras=on=>`<button onclick="${on}" class="w-9 h-9 rounded-full bg-ashwagandha/60 text-whitesand flex items-center justify-center">‹</button>`;
 const icoRol=r=>IMG_OK['rol-'+r]?png('rol-'+r,'w-full h-full object-contain'):AVATAR[r];
-const avatar=(r,c='w-12 h-12')=>`<div class="${c} rounded-xl bg-grass/60 border border-whitesand/20 p-0.5 shrink-0">${IMG_OK['rol-'+r]?png('rol-'+r,'w-full h-full object-contain'):AVATAR[r]}</div>`;
+const avatar=(r,c='w-12 h-12')=>`<div class="${c} shrink-0">${IMG_OK['rol-'+r]?png('rol-'+r,'w-full h-full object-contain'):AVATAR[r]}</div>`;
 const chipRoles=id=>misRoles(id).map(r=>ROLES[r].nombre).join(' + ');
 
 let ultimaClave='';
@@ -694,7 +700,7 @@ function widgetBrujula(rumbo, mision){ return `<div data-montar="brujula" data-r
   <div id="anillo" class="relative mx-auto w-40 h-40 rounded-full bg-elderberry border-4 border-whitesand flex items-center justify-center">
     <svg id="flecha" viewBox="0 0 100 100" class="relative z-10 w-28 h-28 transition-transform duration-100"><polygon points="50,6 64,58 50,48 36,58" fill="#D6533F"/><polygon points="50,94 64,58 50,66 36,58" fill="#E5C1A1"/></svg></div>
   <p id="rumbo-txt" class="mt-2 text-sm font-bold text-whitesand">Gira el celular</p>
-  <input id="rumbo-slider" type="range" min="0" max="359" value="0" class="w-full mt-2 accent-[#D6533F]"><p class="text-xs text-whitesand/70">Si tu celular no tiene brújula, gira con la barra.</p></div>`; }
+  <input id="rumbo-slider" type="range" min="0" max="359" value="0" class="w-full h-10 mt-2 accent-[#D6533F] touch-none"><p class="text-xs text-whitesand/70">Si tu brújula no responde, gira con la barra.</p><button type="button" data-sensor class="hidden mt-2 px-3 py-1.5 rounded-xl bg-whitesand/15 text-xs font-bold text-whitesand">Volver a usar el sensor</button></div>`; }
 
 // Cambiar de persona en el NFC: quien lo pide + aprobación de todos los jugadores
 // Recuadro de alto contraste para lo que el Profeta debe leer en voz alta
@@ -705,7 +711,7 @@ function pRoles(){ const prof=quien('profeta')===miId;
   if (!prof) return `<div class="entra min-h-[100dvh] bg-grass px-6 flex flex-col justify-center text-whitesand">${escucha()}<p class="text-center mt-3 text-lg">Cuando termine, verás tu rol aquí.</p></div>`;
   return `<div class="entra min-h-[100dvh] bg-grass px-5 pt-5 pb-10">
   ${vozAlta('El rol de cada persona. Ellos todavía no lo ven.')}
-  <div class="space-y-2.5 mt-4">${ORDEN_ROLES.map(r=>`<div class="p-3 rounded-2xl bg-ashwagandha flex items-center gap-3">${avatar(r,'w-14 h-14')}
+  <div class="space-y-2.5 mt-4">${ORDEN_ROLES.map(r=>`<div class="p-3 rounded-2xl bg-[#6E5F22] flex items-center gap-3">${avatar(r,'w-14 h-14')}
     <div class="flex-1 min-w-0"><p class="text-lg font-bold text-whitesand leading-tight">${esc(nombre(S.roles[r]))}</p><p class="font-brand text-xl font-semibold text-poppy leading-tight">es ${ROLES[r].nombre}</p></div></div>`).join('')}</div>
   <div class="mt-5">${btn('Ya les dije sus roles ✓',"accion({k:'rolesListos'})",'bg-elderberry')}</div></div>`; }
 
